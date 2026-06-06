@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FaceAttend — Absensi Wajah</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config={theme:{extend:{colors:{br:{50:'#ecfdf5',100:'#d1fae5',400:'#34d399',500:'#10b981',600:'#059669',700:'#047857'},dk:{300:'#cbd5e1',400:'#94a3b8',500:'#64748b',600:'#475569',700:'#334155',800:'#1e293b',900:'#0f172a',950:'#080c14'}},fontFamily:{display:['Space Grotesk','sans-serif'],body:['DM Sans','sans-serif']}}}}
+</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:#080c14;color:#f1f5f9;overflow-x:hidden}
+h1,h2,h3,h4,h5,h6{font-family:'Space Grotesk',sans-serif}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:#0f172a}::-webkit-scrollbar-thumb{background:#334155;border-radius:9px}
+.scr{display:none;min-height:100vh}.scr.on{display:flex}
+.blob{position:fixed;border-radius:50%;filter:blur(130px);opacity:.12;pointer-events:none;z-index:0}
+.b1{width:500px;height:500px;background:#10b981;top:-150px;left:-100px;animation:bf 22s ease-in-out infinite}
+.b2{width:400px;height:400px;background:#06b6d4;bottom:-100px;right:-80px;animation:bf 22s ease-in-out infinite reverse}
+@keyframes bf{0%,100%{transform:translate(0,0)}50%{transform:translate(50px,40px)}}
+.gl{background:rgba(15,23,42,.72);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.06)}
+.gll{background:rgba(30,41,59,.45);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.07)}
+.inp{background:rgba(10,14,23,.85);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 14px;color:#f1f5f9;font-size:.87rem;width:100%;outline:none;font-family:inherit;transition:border .2s}
+.inp:focus{border-color:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.12)}
+.inp::placeholder{color:#475569}
+select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.bp{background:linear-gradient(135deg,#10b981,#059669);color:#fff;padding:10px 22px;border-radius:10px;font-weight:600;border:none;cursor:pointer;font-family:inherit;font-size:.87rem;transition:all .2s}
+.bp:hover{box-shadow:0 6px 20px rgba(16,185,129,.3);transform:translateY(-1px)}.bp:disabled{opacity:.35;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+.bs{background:rgba(255,255,255,.06);color:#e2e8f0;padding:10px 22px;border-radius:10px;font-weight:500;border:1px solid rgba(255,255,255,.1);cursor:pointer;font-family:inherit;font-size:.87rem;transition:all .2s}
+.bs:hover{background:rgba(255,255,255,.1)}
+.bd{background:rgba(239,68,68,.12);color:#f87171;padding:10px 22px;border-radius:10px;font-weight:500;border:1px solid rgba(239,68,68,.18);cursor:pointer;font-family:inherit;font-size:.87rem;transition:all .2s}
+.bd:hover{background:rgba(239,68,68,.22)}
+.dt{width:100%;border-collapse:collapse}
+.dt thead th{background:rgba(16,185,129,.07);color:#10b981;font-weight:600;font-size:.73rem;text-transform:uppercase;letter-spacing:.04em;padding:10px 12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.05)}
+.dt tbody td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.03);font-size:.83rem;color:#cbd5e1}
+.dt tbody tr:hover{background:rgba(255,255,255,.015)}
+.bg-ok{background:rgba(16,185,129,.14);color:#34d399}.bg-wn{background:rgba(245,158,11,.14);color:#fbbf24}.bg-er{background:rgba(239,68,68,.14);color:#f87171}.bg-if{background:rgba(6,182,212,.14);color:#22d3ee}
+.bdg{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:600}
+.tc{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.tst{padding:12px 18px;border-radius:11px;font-size:.84rem;display:flex;align-items:center;gap:9px;max-width:380px;backdrop-filter:blur(16px);pointer-events:auto;animation:ti .3s ease}
+.to{background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.28);color:#6ee7b7}
+.te{background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.28);color:#fca5a5}
+.tx{background:rgba(6,182,212,.18);border:1px solid rgba(6,182,212,.28);color:#67e8f9}
+@keyframes ti{from{opacity:0;transform:translateX(50px)}to{opacity:1;transform:translateX(0)}}
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);z-index:1000;display:none;align-items:center;justify-content:center;padding:16px}
+.mo.on{display:flex}
+.mb{background:#111827;border:1px solid rgba(255,255,255,.07);border-radius:14px;max-width:520px;width:100%;max-height:88vh;overflow-y:auto;animation:mi .22s ease}
+@keyframes mi{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.cm{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.cm video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cm canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;transform:scaleX(-1)}
+.scn{position:absolute;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,#10b981,transparent);animation:sy 2.2s ease-in-out infinite;opacity:.5;z-index:4}
+@keyframes sy{0%,100%{top:8%}50%{top:88%}}
+.sb{width:250px;min-height:100vh;transition:transform .3s}
+.ni{display:flex;align-items:center;gap:11px;padding:11px 18px;border-radius:9px;cursor:pointer;transition:all .15s;color:#94a3b8;font-size:.86rem}
+.ni:hover{background:rgba(16,185,129,.07);color:#e2e8f0}.ni.on{background:rgba(16,185,129,.14);color:#10b981;font-weight:600}
+.ni i{width:18px;text-align:center}
+.lo{position:fixed;inset:0;background:#080c14;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s}
+.lo.off{opacity:0;pointer-events:none}
+.ls{width:50px;height:50px;border:3px solid rgba(16,185,129,.12);border-top-color:#10b981;border-radius:50%;animation:sp .9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.fi{animation:fi .35s ease}@keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:768px){.sb{position:fixed;z-index:100;transform:translateX(-100%)}.sb.open{transform:translateX(0)}}
+</style>
+</head>
+<body>
+
+<div class="blob b1"></div><div class="blob b2"></div>
+<div class="tc" id="TC"></div>
+<div class="mo" id="MO" onclick="if(event.target===this)cm()"><div class="mb" id="MB"></div></div>
+
+<!-- LOADING -->
+<div class="lo" id="LO">
+  <div class="ls mb-4"></div>
+  <p class="text-dk-400 text-sm mb-3" id="LT">Memulai sistem...</p>
+  <div class="w-44 h-1.5 bg-dk-800 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-br-500 to-br-600 rounded-full transition-all duration-500" id="LB" style="width:0%"></div></div>
+  <p class="text-dk-600 text-xs mt-3 max-w-xs text-center" id="LD"></p>
+</div>
+
+<!-- ROLE -->
+<div class="scr on" id="S0" style="align-items:center;justify-content:center;flex-direction:column;position:relative;z-index:1">
+  <div class="text-center mb-10 fi">
+    <div class="inline-flex items-center gap-3 mb-3"><div class="w-11 h-11 rounded-xl bg-gradient-to-br from-br-500 to-br-700 flex items-center justify-center"><i class="fas fa-fingerprint text-white text-lg"></i></div><h1 class="text-3xl font-bold font-display tracking-tight">FaceAttend</h1></div>
+    <p class="text-dk-400 text-sm max-w-md mx-auto">Sistem absensi berbasis pengenalan wajah dengan verifikasi lokasi real-time</p>
+  </div>
+  <div class="flex flex-col sm:flex-row gap-5 px-4 fi" style="animation-delay:.12s">
+    <div class="gl rounded-2xl p-7 w-64 text-center cursor-pointer hover:border-br-500/30 transition-all hover:-translate-y-1" onclick="go('S1')">
+      <div class="w-16 h-16 rounded-2xl bg-br-500/10 flex items-center justify-center mx-auto mb-4"><i class="fas fa-shield-halved text-br-400 text-2xl"></i></div>
+      <h3 class="font-display font-bold text-base mb-1">Administrator</h3>
+      <p class="text-dk-400 text-xs leading-relaxed">Kelola siswa, jadwal, libur, rekap absensi</p>
+      <div class="mt-5 text-br-400 text-sm font-semibold">Masuk <i class="fas fa-arrow-right ml-1"></i></div>
+    </div>
+    <div class="gl rounded-2xl p-7 w-64 text-center cursor-pointer hover:border-cyan-500/30 transition-all hover:-translate-y-1" onclick="go('S4')">
+      <div class="w-16 h-16 rounded-2xl bg-cyan-500/10 flex items-center justify-center mx-auto mb-4"><i class="fas fa-user-graduate text-cyan-400 text-2xl"></i></div>
+      <h3 class="font-display font-bold text-base mb-1">Siswa</h3>
+      <p class="text-dk-400 text-xs leading-relaxed">Absensi masuk & pulang dengan wajah dan lokasi</p>
+      <div class="mt-5 text-cyan-400 text-sm font-semibold">Masuk <i class="fas fa-arrow-right ml-1"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div class="scr" id="S1" style="align-items:center;justify-content:center;flex-direction:column;position:relative;z-index:1">
+  <div class="gl rounded-2xl p-7 w-full max-w-sm mx-4 fi">
+    <button class="text-dk-400 hover:text-white text-sm mb-5 flex items-center gap-2" onclick="go('S0')"><i class="fas fa-arrow-left"></i> Kembali</button>
+    <div class="text-center mb-7">
+      <div class="w-12 h-12 rounded-xl bg-br-500/10 flex items-center justify-center mx-auto mb-3"><i class="fas fa-lock text-br-400 text-lg"></i></div>
+      <h2 class="font-display font-bold text-lg">Login Admin</h2>
+      <p class="text-dk-400 text-xs mt-1">Password default: <code class="text-dk-300 bg-dk-800 px-1.5 py-0.5 rounded text-xs">admin123</code></p>
+    </div>
+    <input type="password" class="inp mb-3" id="AP" placeholder="Masukkan password" onkeydown="if(event.key==='Enter')aLogin()">
+    <button class="bp w-full" onclick="aLogin()"><i class="fas fa-right-to-bracket mr-2"></i>Masuk</button>
+  </div>
+</div>
+
+<!-- ADMIN MAIN -->
+<div class="scr" id="S2" style="position:relative;z-index:1">
+  <aside class="sb gll fixed left-0 top-0 flex flex-col" id="AS">
+    <div class="p-4 border-b border-white/5 flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-br-500 to-br-700 flex items-center justify-center"><i class="fas fa-fingerprint text-white text-xs"></i></div>
+      <div><h3 class="font-display font-bold text-sm">FaceAttend</h3><p class="text-dk-500 text-[10px]">Admin Panel</p></div>
+    </div>
+    <nav class="flex-1 p-3 space-y-0.5" id="AN">
+      <div class="ni on" data-t="0" onclick="aTab(0)"><i class="fas fa-chart-pie"></i>Dashboard</div>
+      <div class="ni" data-t="1" onclick="aTab(1)"><i class="fas fa-users"></i>Data Siswa</div>
+      <div class="ni" data-t="2" onclick="aTab(2)"><i class="fas fa-calendar-days"></i>Jadwal</div>
+      <div class="ni" data-t="3" onclick="aTab(3)"><i class="fas fa-umbrella-beach"></i>Hari Libur</div>
+      <div class="ni" data-t="4" onclick="aTab(4)"><i class="fas fa-clipboard-list"></i>Rekap Absensi</div>
+      <div class="ni" data-t="5" onclick="aTab(5)"><i class="fas fa-gear"></i>Pengaturan</div>
+    </nav>
+    <div class="p-3 border-t border-white/5"><div class="ni !text-red-400" onclick="kCam();go('S0')"><i class="fas fa-right-from-bracket"></i>Keluar</div></div>
+  </aside>
+  <main class="flex-1 ml-0 md:ml-[250px] min-h-screen">
+    <header class="gll sticky top-0 z-50 px-5 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <button class="md:hidden text-dk-300 hover:text-white" onclick="document.getElementById('AS').classList.toggle('open')"><i class="fas fa-bars"></i></button>
+        <h2 class="font-display font-semibold" id="AT">Dashboard</h2>
+      </div>
+      <span class="text-dk-400 text-sm font-mono" id="AC"></span>
+    </header>
+    <!-- T0: Dashboard -->
+    <div class="at p-5 fi" id="T0">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6" id="DS"></div>
+      <div class="grid lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 gl rounded-xl p-5"><h3 class="font-display font-semibold text-sm mb-3">Absensi Hari Ini</h3><div class="overflow-x-auto"><table class="dt" id="DT"><thead><tr><th>Siswa</th><th>Kelas</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead><tbody></tbody></table></div></div>
+        <div class="gl rounded-xl p-5"><h3 class="font-display font-semibold text-sm mb-3">Minggu Ini</h3><div id="DW" class="space-y-2.5"></div></div>
+      </div>
+    </div>
+    <!-- T1: Siswa -->
+    <div class="at p-5 fi" id="T1" style="display:none">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-5">
+        <input class="inp max-w-[220px]" placeholder="Cari siswa..." id="SQ" oninput="rS()">
+        <button class="bp" onclick="mS()"><i class="fas fa-plus mr-2"></i>Tambah Siswa</button>
+      </div>
+      <div class="gl rounded-xl overflow-hidden"><div class="overflow-x-auto"><table class="dt" id="ST"><thead><tr><th>ID</th><th>Nama</th><th>Kelas</th><th>Wajah</th><th>Aksi</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+    <!-- T2: Jadwal -->
+    <div class="at p-5 fi" id="T2" style="display:none">
+      <div class="flex items-center justify-between mb-5"><p class="text-dk-400 text-xs">Jam masuk & pulang per kelas per hari</p><button class="bp" onclick="mJ()"><i class="fas fa-plus mr-2"></i>Tambah</button></div>
+      <div class="gl rounded-xl overflow-hidden"><div class="overflow-x-auto"><table class="dt" id="JT"><thead><tr><th>Kelas</th><th>Hari</th><th>Jam Masuk</th><th>Jam Pulang</th><th>Aksi</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+    <!-- T3: Libur -->
+    <div class="at p-5 fi" id="T3" style="display:none">
+      <div class="flex items-center justify-between mb-5"><p class="text-dk-400 text-xs">Tanggal libur memblokir absensi otomatis</p><button class="bp" onclick="mL()"><i class="fas fa-plus mr-2"></i>Tambah</button></div>
+      <div class="gl rounded-xl overflow-hidden"><div class="overflow-x-auto"><table class="dt" id="LT"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+    <!-- T4: Absensi -->
+    <div class="at p-5 fi" id="T4" style="display:none">
+      <div class="flex flex-wrap gap-3 mb-5">
+        <input type="date" class="inp max-w-[170px]" id="FD" onchange="rA()">
+        <select class="inp max-w-[170px]" id="FC" onchange="rA()"><option value="">Semua Kelas</option></select>
+        <select class="inp max-w-[150px]" id="FS" onchange="rA()"><option value="">Semua Status</option><option value="hadir">Hadir</option><option value="terlambat">Terlambat</option><option value="alfa">Alfa</option></select>
+        <button class="bp ml-auto" onclick="doSync(true)"><i class="fas fa-cloud-arrow-up mr-2"></i>Sync ke Spreadsheet</button>
+      </div>
+      <div class="gl rounded-xl overflow-hidden"><div class="overflow-x-auto"><table class="dt" id="AT2"><thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Masuk</th><th>Pulang</th><th>Lokasi</th><th>Status</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+    <!-- T5: Settings -->
+    <div class="at p-5 fi" id="T5" style="display:none">
+      <div class="max-w-2xl space-y-5">
+        <div class="gl rounded-xl p-5">
+          <h3 class="font-display font-semibold text-sm mb-3"><i class="fas fa-table text-br-400 mr-2"></i>Google Spreadsheet</h3>
+          <p class="text-dk-500 text-xs mb-3">URL Web App Google Apps Script</p>
+          <input class="inp mb-2" id="SU" placeholder="https://script.google.com/macros/s/xxx/exec">
+          <button class="bp text-sm" onclick="svC('u')"><i class="fas fa-save mr-1"></i>Simpan URL</button>
+          <div id="syncStatus" class="mt-2 text-xs"></div>
+        </div>
+        <div class="gl rounded-xl p-5">
+          <h3 class="font-display font-semibold text-sm mb-3"><i class="fas fa-location-dot text-cyan-400 mr-2"></i>Lokasi Sekolah</h3>
+          <div class="grid grid-cols-3 gap-2 mb-2">
+            <input class="inp" id="SL" placeholder="Latitude" type="number" step="any">
+            <input class="inp" id="SLN" placeholder="Longitude" type="number" step="any">
+            <input class="inp" id="SR" placeholder="Radius (m)" type="number">
+          </div>
+          <button class="bs text-sm mr-2" onclick="dLoc()"><i class="fas fa-crosshairs mr-1"></i>Deteksi Lokasi</button>
+          <button class="bp text-sm" onclick="svC('l')"><i class="fas fa-save mr-1"></i>Simpan Lokasi</button>
+        </div>
+        <div class="gl rounded-xl p-5">
+          <h3 class="font-display font-semibold text-sm mb-3"><i class="fas fa-key text-amber-400 mr-2"></i>Ganti Password</h3>
+          <div class="flex flex-wrap gap-2 max-w-md">
+            <input type="password" class="inp" id="SO" placeholder="Password lama">
+            <input type="password" class="inp" id="SN" placeholder="Password baru">
+            <button class="bp text-sm" onclick="cPwd()">Ganti</button>
+          </div>
+        </div>
+        <div class="gl rounded-xl p-5">
+          <h3 class="font-display font-semibold text-sm mb-3"><i class="fas fa-database text-rose-400 mr-2"></i>Manajemen Data</h3>
+          <div class="flex flex-wrap gap-2">
+            <button class="bs text-sm" onclick="expJ()"><i class="fas fa-download mr-1"></i>Export JSON</button>
+            <label class="bs text-sm cursor-pointer"><i class="fas fa-upload mr-1"></i>Import JSON<input type="file" accept=".json" class="hidden" onchange="impJ(event)"></label>
+            <button class="bd text-sm" onclick="rstAll()"><i class="fas fa-trash mr-1"></i>Reset Semua</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- STUDENT LOGIN -->
+<div class="scr" id="S4" style="align-items:center;justify-content:center;flex-direction:column;position:relative;z-index:1">
+  <div class="gl rounded-2xl p-7 w-full max-w-sm mx-4 fi">
+    <button class="text-dk-400 hover:text-white text-sm mb-5 flex items-center gap-2" onclick="kCam();go('S0')"><i class="fas fa-arrow-left"></i> Kembali</button>
+    <div class="text-center mb-7">
+      <div class="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center mx-auto mb-3"><i class="fas fa-user-graduate text-cyan-400 text-lg"></i></div>
+      <h2 class="font-display font-bold text-lg">Masuk Siswa</h2>
+      <p class="text-dk-400 text-xs mt-1">Masukkan ID yang didaftarkan admin</p>
+    </div>
+    <input class="inp mb-3" id="SI" placeholder="Contoh: S001" onkeydown="if(event.key==='Enter')sLog()">
+    <button class="bp w-full" onclick="sLog()"><i class="fas fa-right-to-bracket mr-2"></i>Masuk</button>
+  </div>
+</div>
+
+<!-- STUDENT REGISTER -->
+<div class="scr" id="S5" style="align-items:center;justify-content:center;flex-direction:column;position:relative;z-index:1">
+  <div class="gl rounded-2xl p-6 w-full max-w-lg mx-4 fi">
+    <div class="text-center mb-4">
+      <h2 class="font-display font-bold text-lg">Registrasi Wajah</h2>
+      <p class="text-dk-400 text-xs mt-1" id="RI"></p>
+    </div>
+    <div class="cm mb-3"><video id="RV" autoplay playsinline muted></video><canvas id="RC"></canvas><div class="scn"></div></div>
+    <p class="text-dk-400 text-xs text-center mb-3" id="RS">Mengaktifkan kamera...</p>
+    <div class="flex gap-2">
+      <button class="bs flex-1" onclick="kCam();go('S4')"><i class="fas fa-arrow-left mr-1"></i>Kembali</button>
+      <button class="bp flex-1" id="RB" onclick="doReg()" disabled><i class="fas fa-camera mr-1"></i>Ambil Foto</button>
+    </div>
+  </div>
+</div>
+
+<!-- STUDENT ATTEND -->
+<div class="scr" id="S6" style="flex-direction:column;position:relative;z-index:1">
+  <header class="gll sticky top-0 z-50 px-5 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <button class="text-dk-300 hover:text-white" onclick="kCam();go('S4')"><i class="fas fa-arrow-left"></i></button>
+      <div><h2 class="font-display font-semibold text-sm" id="AN2">-</h2><p class="text-dk-500 text-[10px]" id="AC2">-</p></div>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="text-xs" id="LI"><i class="fas fa-location-dot text-dk-500 mr-1"></i><span class="text-dk-400">Mendeteksi...</span></span>
+      <button class="text-dk-400 hover:text-white text-xs" onclick="go('S7')"><i class="fas fa-clock-rotate-left mr-1"></i>Riwayat</button>
+    </div>
+  </header>
+  <main class="flex-1 flex flex-col items-center justify-center p-5">
+    <div class="w-full max-w-md">
+      <div class="cm mb-3">
+        <video id="AV" autoplay playsinline muted></video>
+        <canvas id="AC3"></canvas>
+        <div class="scn" id="ASL"></div>
+        <div class="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/80 to-transparent" id="AR" style="display:none">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-br-500/20 flex items-center justify-center"><i class="fas fa-check text-br-400 text-sm"></i></div>
+            <div><p class="font-semibold text-xs" id="ARN">-</p><p class="text-dk-400 text-[10px]" id="ARC">-</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="gl rounded-xl p-3.5 mb-3">
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div><span class="text-dk-500">Tanggal</span><p class="font-semibold" id="AD">-</p></div>
+          <div><span class="text-dk-500">Waktu</span><p class="font-semibold font-mono" id="ATM">-</p></div>
+          <div><span class="text-dk-500">Jadwal Masuk</span><p class="font-semibold" id="AJI">-</p></div>
+          <div><span class="text-dk-500">Jadwal Pulang</span><p class="font-semibold" id="AJO">-</p></div>
+        </div>
+      </div>
+      <div class="flex gap-2" id="AA">
+        <button class="bp flex-1 py-3 text-sm" id="BI" onclick="doIn()" disabled><i class="fas fa-right-to-bracket mr-2"></i>Absen Masuk</button>
+        <button class="bs flex-1 py-3 text-sm" id="BO" onclick="doOut()" style="display:none"><i class="fas fa-right-from-bracket mr-2"></i>Absen Pulang</button>
+      </div>
+      <p class="text-dk-500 text-[11px] text-center mt-2.5" id="AM">Mengaktifkan kamera...</p>
+    </div>
+  </main>
+</div>
+
+<!-- STUDENT HISTORY -->
+<div class="scr" id="S7" style="flex-direction:column;position:relative;z-index:1">
+  <header class="gll sticky top-0 z-50 px-5 py-3 flex items-center gap-2.5">
+    <button class="text-dk-300 hover:text-white" onclick="go('S6')"><i class="fas fa-arrow-left"></i></button>
+    <h2 class="font-display font-semibold text-sm">Riwayat Absensi</h2>
+  </header>
+  <main class="flex-1 p-5"><div class="gl rounded-xl overflow-hidden max-w-3xl mx-auto"><div class="overflow-x-auto"><table class="dt" id="HT"><thead><tr><th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead><tbody></tbody></table></div></div></main>
+</div>
+
+<script>
+/* ====== DATA ====== */
+const K={s:'fa_s',j:'fa_j',h:'fa_h',a:'fa_a',c:'fa_c'};
+const DC={pwd:'admin123',url:'https://script.google.com/macros/s/AKfycbzM3EBgvgdEotecKBCU7YwYXWWR3uAhKR2m1UyAqrZVhFfKncvX5GcylV8_1dv__KxNgw/exec',lat:-6.2088,lng:106.8456,rad:200};
+function ld(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}}
+function sv(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function gS(){return ld(K.s,[])}function sS(v){sv(K.s,v)}
+function gJ(){return ld(K.j,[])}function sJ(v){sv(K.j,v)}
+function gH(){return ld(K.h,[])}function sH(v){sv(K.h,v)}
+function gA(){return ld(K.a,[])}function sA(v){sv(K.a,v)}
+function gC(){return ld(K.c,{...DC})}function sC(v){sv(K.c,v)}
+function td(){return new Date().toISOString().split('T')[0]}
+function nw(){return new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+function dn(){return new Date().toLocaleDateString('id-ID',{weekday:'long'})}
+function fd(d){return new Date(d).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'})}
+function gi(){return Date.now().toString(36)+Math.random().toString(36).substr(2,5)}
+function isH(d){return gH().some(h=>h.d===d)}
+
+/* ====== UI ====== */
+function go(id){document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');if(id==='S7')rH();}
+function tt(m,t){const c=document.getElementById('TC'),e=document.createElement('div');e.className='tst '+({success:'to',error:'te',info:'tx'}[t]||'tx');const i={success:'fa-circle-check',error:'fa-circle-xmark',info:'fa-circle-info'};e.innerHTML=`<i class="fas ${i[t]||i.info}"></i><span>${m}</span>`;c.appendChild(e);setTimeout(()=>{e.style.opacity='0';e.style.transition='opacity .3s';setTimeout(()=>e.remove(),300)},4000);}
+function om(h){document.getElementById('MB').innerHTML=h;document.getElementById('MO').classList.add('on')}
+function cm(){document.getElementById('MO').classList.remove('on')}
+function bg(s){return`<span class="bdg ${{hadir:'bg-ok',terlambat:'bg-wn',alfa:'bg-er',libur:'bg-if'}[s]||'bg-if'}">${s[0].toUpperCase()+s.slice(1)}</span>`}
+
+/* ====== ADMIN NAV ====== */
+const TN=['Dashboard','Data Siswa','Jadwal','Hari Libur','Rekap Absensi','Pengaturan'];
+const RF=[rD,rS,rJ,rL,rA,ldSt];
+function aTab(i){
+  document.querySelectorAll('.at').forEach(e=>e.style.display='none');
+  document.querySelectorAll('#AN .ni').forEach(e=>e.classList.remove('on'));
+  const el=document.getElementById('T'+i);if(el)el.style.display='block';
+  const nv=document.querySelector(`#AN .ni[data-t="${i}"]`);if(nv)nv.classList.add('on');
+  document.getElementById('AT').textContent=TN[i];
+  document.getElementById('AS').classList.remove('open');
+  if(RF[i])RF[i]();
+}
+function aLogin(){const p=document.getElementById('AP').value;if(p===gC().pwd){go('S2');aTab(0);document.getElementById('AP').value='';tt('Selamat datang, Admin','success')}else tt('Password salah','error')}
+
+/* ====== DASHBOARD ====== */
+function rD(){
+  const sl=gS(),al=gA(),t=td(),tA=al.filter(a=>a.d===t);
+  const h=tA.filter(a=>a.st==='hadir'||a.st==='terlambat').length;
+  const tl=tA.filter(a=>a.st==='terlambat').length;
+  const af=Math.max(0,sl.length-h);
+  const cards=[
+    ['fa-users','text-br-400','bg-br-500/10',sl.length,'Siswa Terdaftar'],
+    ['fa-check-circle','text-cyan-400','bg-cyan-500/10',h,'Hadir'],
+    ['fa-clock','text-amber-400','bg-amber-500/10',tl,'Terlambat'],
+    ['fa-xmark','text-rose-400','bg-rose-500/10',af,'Alfa']
+  ];
+  document.getElementById('DS').innerHTML=cards.map(([ic,cc,bc,v,l])=>`<div class="gl rounded-xl p-4"><div class="flex items-center justify-between mb-2"><div class="w-9 h-9 rounded-lg ${bc} flex items-center justify-center"><i class="fas ${ic} ${cc}"></i></div></div><p class="text-xl font-bold font-display">${v}</p><p class="text-dk-400 text-xs">${l}</p></div>`).join('');
+  const tb=document.querySelector('#DT tbody');
+  if(!tA.length){tb.innerHTML='<tr><td colspan="5" class="text-center text-dk-500 py-6 text-xs">Belum ada absensi hari ini</td></tr>'}
+  else{tb.innerHTML=tA.map(a=>{const s=sl.find(x=>x.id===a.sid);return`<tr><td>${s?s.n:a.sid}</td><td>${s?s.c:'-'}</td><td class="font-mono text-xs">${a.ti||'-'}</td><td class="font-mono text-xs">${a.to||'-'}</td><td>${bg(a.st)}</td></tr>`}).join('')}
+  const dn2=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+  let wh='';
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const ds=d.toISOString().split('T')[0];const da=al.filter(a=>a.d===ds&&(a.st==='hadir'||a.st==='terlambat'));const p=sl.length?Math.round(da.length/sl.length*100):0;const nm=dn2[d.getDay()===0?6:d.getDay()-1];const iT=ds===t;wh+=`<div class="flex items-center gap-2"><span class="text-[11px] w-12 ${iT?'text-br-400 font-semibold':'text-dk-500'}">${nm}</span><div class="flex-1 h-1.5 bg-dk-800 rounded-full overflow-hidden"><div class="h-full rounded-full ${iT?'bg-br-500':'bg-dk-600'} transition-all" style="width:${p}%"></div></div><span class="text-[11px] text-dk-400 w-9 text-right">${p}%</span></div>`}
+  document.getElementById('DW').innerHTML=wh;
+}
+
+/* ====== SISWA CRUD ====== */
+function rS(){
+  const q=(document.getElementById('SQ')?.value||'').toLowerCase();
+  const list=gS().filter(s=>s.id.toLowerCase().includes(q)||s.n.toLowerCase().includes(q)||s.c.toLowerCase().includes(q));
+  const tb=document.querySelector('#ST tbody');
+  if(!list.length){tb.innerHTML='<tr><td colspan="5" class="text-center text-dk-500 py-6 text-xs">Tidak ada data siswa</td></tr>';return}
+  tb.innerHTML=list.map(s=>`<tr><td class="font-mono text-xs">${s.id}</td><td class="font-semibold">${s.n}</td><td>${s.c}</td><td>${s.fd?'<span class="bdg bg-ok"><i class="fas fa-face-smile mr-1"></i>Ya</span>':'<span class="bdg bg-wn"><i class="fas fa-exclamation-triangle mr-1"></i>Belum</span>'}</td><td class="space-x-1.5">${!s.fd?`<button class="text-br-400 hover:text-br-300" onclick="mFR('${s.id}')"><i class="fas fa-camera text-xs"></i></button>`:''}<button class="text-dk-400 hover:text-white" onclick="mS('${s.id}')"><i class="fas fa-pen text-xs"></i></button><button class="text-red-400 hover:text-red-300" onclick="dS('${s.id}')"><i class="fas fa-trash text-xs"></i></button></td></tr>`).join('');
+}
+function mS(eid){
+  const s=eid?gS().find(x=>x.id===eid):null;
+  om(`<div class="p-5"><h3 class="font-display font-semibold mb-4">${s?'Edit':'Tambah'} Siswa</h3><div class="space-y-2.5"><div><label class="text-dk-400 text-xs mb-1 block">ID Siswa</label><input class="inp" id="MSI" value="${s?s.id:''}" placeholder="S001" ${s?'readonly style="opacity:.5"':''}></div><div><label class="text-dk-400 text-xs mb-1 block">Nama Lengkap</label><input class="inp" id="MSN" value="${s?s.n:''}" placeholder="Nama siswa"></div><div><label class="text-dk-400 text-xs mb-1 block">Kelas</label><input class="inp" id="MSC" value="${s?s.c:''}" placeholder="XII IPA 1"></div></div><div class="flex gap-2 mt-5"><button class="bs flex-1" onclick="cm()">Batal</button><button class="bp flex-1" onclick="svS('${eid||''}')">${s?'Simpan':'Tambah'}</button></div></div>`);
+}
+function svS(eid){
+  const id=document.getElementById('MSI').value.trim(),n=document.getElementById('MSN').value.trim(),c=document.getElementById('MSC').value.trim();
+  if(!id||!n||!c)return tt('Semua field wajib diisi','error');
+  let list=gS();
+  if(eid){const i=list.findIndex(s=>s.id===eid);if(i>=0){list[i].n=n;list[i].c=c}}
+  else{if(list.some(s=>s.id===id))return tt('ID sudah ada','error');list.push({id,n,c,fd:null})}
+  sS(list);cm();rS();tt(eid?'Diperbarui':'Ditambahkan','success');
+}
+function dS(id){
+  const s=gS().find(x=>x.id===id);
+  om(`<div class="p-5 text-center"><div class="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center mx-auto mb-3"><i class="fas fa-triangle-exclamation text-red-400 text-xl"></i></div><h3 class="font-display font-semibold mb-1">Hapus Siswa?</h3><p class="text-dk-400 text-xs mb-5">${s?s.n:id} beserta data absensinya akan dihapus</p><div class="flex gap-2"><button class="bs flex-1" onclick="cm()">Batal</button><button class="bd flex-1" onclick="sS(gS().filter(x=>x.id!=='${id}'));sA(gA().filter(a=>a.sid!=='${id}'));cm();rS();tt('Dihapus','success')">Hapus</button></div></div>`);
+}
+
+/* ====== REG WAJAH DARI MODAL ADMIN ====== */
+let _mSt=null,_mD=null;
+function mFR(sid){
+  const s=gS().find(x=>x.id===sid);if(!s)return;
+  om(`<div class="p-5"><h3 class="font-display font-semibold mb-1">Registrasi Wajah</h3><p class="text-dk-400 text-xs mb-3">${s.n} — ${s.c}</p><div class="cm mb-2"><video id="MRV" autoplay playsinline muted></video><canvas id="MRC"></canvas><div class="scn"></div></div><p class="text-dk-400 text-[11px] text-center mb-3" id="MRS">Mengaktifkan kamera...</p><div class="flex gap-2"><button class="bs flex-1" onclick="kMC();cm()">Batal</button><button class="bp flex-1" id="MRB" onclick="doMR('${sid}')" disabled><i class="fas fa-camera mr-1"></i>Ambil</button></div></div>`);
+  sCam('MRV','MRC','MRS','MRB',true);
+}
+function kMC(){if(_mSt){try{_mSt.getTracks().forEach(t=>t.stop())}catch(e){}_mSt=null}if(_mD){clearInterval(_mD);_mD=null}}
+async function doMR(sid){
+  const v=document.getElementById('MRV'),st=document.getElementById('MRS'),bt=document.getElementById('MRB');
+  bt.disabled=true;st.textContent='Memproses wajah...';
+  try{
+    if(!FOK)return tt('Face API tidak tersedia','error');
+    const det=await faceapi.detectSingleFace(v,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.4})).withFaceLandmarks(true).withFaceDescriptor();
+    if(!det){st.textContent='Wajah tidak terdeteksi. Pastikan wajah jelas terlihat.';bt.disabled=false;return}
+    let list=gS(),i=list.findIndex(s=>s.id===sid);
+    if(i>=0){list[i].fd=Array.from(det.descriptor);sS(list)}
+    kMC();cm();rS();tt('Wajah '+list[i].n+' berhasil didaftarkan','success');
+  }catch(e){st.textContent='Error: '+e.message;bt.disabled=false}
+}
+
+/* ====== JADWAL ====== */
+const DY=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+function rJ(){
+  const list=gJ(),tb=document.querySelector('#JT tbody');
+  if(!list.length){tb.innerHTML='<tr><td colspan="5" class="text-center text-dk-500 py-6 text-xs">Belum ada jadwal</td></tr>';return}
+  tb.innerHTML=list.map(s=>`<tr><td class="font-semibold">${s.c}</td><td>${s.dy}</td><td class="font-mono">${s.ti}</td><td class="font-mono">${s.to2}</td><td><button class="text-dk-400 hover:text-white mr-1.5" onclick="mJ('${s.id}')"><i class="fas fa-pen text-xs"></i></button><button class="text-red-400 hover:text-red-300" onclick="sJ(gJ().filter(x=>x.id!=='${s.id}'));rJ();tt('Dihapus','success')"><i class="fas fa-trash text-xs"></i></button></td></tr>`).join('');
+}
+function mJ(eid){
+  const s=eid?gJ().find(x=>x.id===eid):null;
+  const opts=DY.map(d=>`<option value="${d}" ${s&&s.dy===d?'selected':''}>${d}</option>`).join('');
+  om(`<div class="p-5"><h3 class="font-display font-semibold mb-4">${s?'Edit':'Tambah'} Jadwal</h3><div class="space-y-2.5"><div><label class="text-dk-400 text-xs mb-1 block">Kelas</label><input class="inp" id="MJC" value="${s?s.c:''}" placeholder="XII IPA 1"></div><div><label class="text-dk-400 text-xs mb-1 block">Hari</label><select class="inp" id="MJD">${opts}</select></div><div class="grid grid-cols-2 gap-2"><div><label class="text-dk-400 text-xs mb-1 block">Jam Masuk</label><input type="time" class="inp" id="MJI" value="${s?s.ti:'07:00'}"></div><div><label class="text-dk-400 text-xs mb-1 block">Jam Pulang</label><input type="time" class="inp" id="MJO" value="${s?s.to2:'15:00'}"></div></div></div><div class="flex gap-2 mt-5"><button class="bs flex-1" onclick="cm()">Batal</button><button class="bp flex-1" onclick="svJ('${eid||''}')">${s?'Simpan':'Tambah'}</button></div></div>`);
+}
+function svJ(eid){
+  const c=document.getElementById('MJC').value.trim(),dy=document.getElementById('MJD').value,ti=document.getElementById('MJI').value,to2=document.getElementById('MJO').value;
+  if(!c||!ti||!to2)return tt('Semua field wajib diisi','error');
+  let list=gJ();
+  if(eid){const i=list.findIndex(s=>s.id===eid);if(i>=0)Object.assign(list[i],{c,dy,ti,to2})}
+  else{if(list.some(s=>s.c===c&&s.dy===dy))return tt('Jadwal untuk kelas & hari ini sudah ada','error');list.push({id:gi(),c,dy,ti,to2})}
+  sJ(list);cm();rJ();tt('Disimpan','success');
+}
+
+/* ====== HARI LIBUR ====== */
+function rL(){
+  const list=gH().sort((a,b)=>a.d.localeCompare(b.d)),tb=document.querySelector('#LT tbody');
+  if(!list.length){tb.innerHTML='<tr><td colspan="3" class="text-center text-dk-500 py-6 text-xs">Belum ada</td></tr>';return}
+  tb.innerHTML=list.map(h=>`<tr><td class="font-mono text-xs">${fd(h.d)}</td><td>${h.ds}</td><td><button class="text-red-400 hover:text-red-300" onclick="sH(gH().filter(x=>x.id!=='${h.id}'));rL();tt('Dihapus','success')"><i class="fas fa-trash text-xs"></i></button></td></tr>`).join('');
+}
+function mL(){
+  om(`<div class="p-5"><h3 class="font-display font-semibold mb-4">Tambah Hari Libur</h3><div class="space-y-2.5"><div><label class="text-dk-400 text-xs mb-1 block">Tanggal</label><input type="date" class="inp" id="MLD"></div><div><label class="text-dk-400 text-xs mb-1 block">Keterangan</label><input class="inp" id="MLDS" placeholder="Hari Raya Idul Fitri"></div></div><div class="flex gap-2 mt-5"><button class="bs flex-1" onclick="cm()">Batal</button><button class="bp flex-1" onclick="svL()">Tambah</button></div></div>`);
+}
+function svL(){
+  const d=document.getElementById('MLD').value,ds=document.getElementById('MLDS').value.trim();
+  if(!d||!ds)return tt('Semua field wajib diisi','error');
+  if(gH().some(h=>h.d===d))return tt('Tanggal sudah ada','error');
+  sH([...gH(),{id:gi(),d,ds}]);cm();rL();tt('Ditambahkan','success');
+}
+
+/* ====== REKAP ABSENSI ====== */
+function rA(){
+  const fdt=document.getElementById('FD')?.value||'',fcl=document.getElementById('FC')?.value||'',fst=document.getElementById('FS')?.value||'';
+  const cls=[...new Set(gS().map(s=>s.c))];
+  const sel=document.getElementById('FC'),cv=sel.value;
+  sel.innerHTML='<option value="">Semua Kelas</option>'+cls.map(c=>`<option value="${c}" ${c===cv?'selected':''}>${c}</option>`).join('');
+  let list=gA();
+  if(fdt)list=list.filter(r=>r.d===fdt);
+  if(fcl)list=list.filter(r=>{const s=gS().find(x=>x.id===r.sid);return s&&s.c===fcl});
+  if(fst)list=list.filter(r=>r.st===fst);
+  list.sort((a,b)=>b.d.localeCompare(a.d));
+  const tb=document.querySelector('#AT2 tbody');
+  if(!list.length){tb.innerHTML='<tr><td colspan="7" class="text-center text-dk-500 py-6 text-xs">Tidak ada data</td></tr>';return}
+  tb.innerHTML=list.map(r=>{const s=gS().find(x=>x.id===r.sid);return`<tr><td class="whitespace-nowrap text-xs">${fd(r.d)}</td><td class="font-semibold">${s?s.n:r.sid}</td><td>${s?s.c:'-'}</td><td class="font-mono text-xs">${r.ti||'-'}</td><td class="font-mono text-xs">${r.to||'-'}</td><td>${r.li?'<i class="fas fa-check-circle text-br-400 text-xs"></i>':'<i class="fas fa-minus-circle text-dk-600 text-xs"></i>'}</td><td>${bg(r.st)}</td></tr>`}).join('');
+}
+
+/* ====== SETTINGS ====== */
+function ldSt(){const c=gC();document.getElementById('SU').value=c.url||'';document.getElementById('SL').value=c.lat||'';document.getElementById('SLN').value=c.lng||'';document.getElementById('SR').value=c.rad||'';}
+function svC(k){const c=gC();if(k==='u')c.url=document.getElementById('SU').value.trim();if(k==='l'){c.lat=parseFloat(document.getElementById('SL').value)||0;c.lng=parseFloat(document.getElementById('SLN').value)||0;c.rad=parseInt(document.getElementById('SR').value)||200}sC(c);tt('Disimpan','success')}
+function dLoc(){if(!navigator.geolocation)return tt('Geolocation tidak didukung','error');tt('Mendeteksi lokasi...','info');navigator.geolocation.getCurrentPosition(p=>{document.getElementById('SL').value=p.coords.latitude.toFixed(6);document.getElementById('SLN').value=p.coords.longitude.toFixed(6);tt('Lokasi terdeteksi','success')},e=>tt('Gagal: '+e.message,'error'),{enableHighAccuracy:true})}
+function cPwd(){const o=document.getElementById('SO').value,n=document.getElementById('SN').value,c=gC();if(o!==c.pwd)return tt('Password lama salah','error');if(n.length<4)return tt('Minimal 4 karakter','error');c.pwd=n;sC(c);document.getElementById('SO').value='';document.getElementById('SN').value='';tt('Password diubah','success')}
+function expJ(){const d={students:gS(),schedules:gJ(),holidays:gH(),attendance:gA(),config:gC()};const b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='faceattend_'+td()+'.json';a.click();tt('Export berhasil','success')}
+function impJ(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.students)sS(d.students);if(d.schedules)sJ(d.schedules);if(d.holidays)sH(d.holidays);if(d.attendance)sA(d.attendance);if(d.config)sC(d.config);tt('Import berhasil','success');ldSt()}catch(err){tt('File tidak valid','error')}};r.readAsText(f);e.target.value=''}
+function rstAll(){om(`<div class="p-5 text-center"><div class="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center mx-auto mb-3"><i class="fas fa-triangle-exclamation text-red-400 text-xl"></i></div><h3 class="font-display font-semibold mb-1">Reset Semua Data?</h3><p class="text-dk-400 text-xs mb-5">Tidak bisa dikembalikan</p><div class="flex gap-2"><button class="bs flex-1" onclick="cm()">Batal</button><button class="bd flex-1" onclick="Object.values(K).forEach(k=>localStorage.removeItem(k));cm();tt('Data direset','success');ldSt()">Reset</button></div></div>`)}
+
+/* ====== KAMERA & FACE API ====== */
+let _cSt=null,_cDt=null,_lF=null;
+window.FOK=false;
+
+async function sCam(vidId,cvsId,stId,btnId,isM){
+  const vid=document.getElementById(vidId);
+  const cvs=document.getElementById(cvsId);
+  const stEl=document.getElementById(stId);
+  const btn=document.getElementById(btnId);
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},facingMode:'user'},audio:false});
+    vid.srcObject=stream;
+    if(isM){_mSt=stream}else{_cSt=stream}
+    await new Promise((res,rej)=>{
+      vid.onloadedmetadata=()=>{vid.play().then(res).catch(rej)};
+      vid.onerror=()=>rej(new Error('Video error'));
+      setTimeout(()=>rej(new Error('Timeout')),12000);
+    });
+    setTimeout(()=>{if(vid.videoWidth){cvs.width=vid.videoWidth;cvs.height=vid.videoHeight}},500);
+    if(stEl)stEl.textContent='Kamera aktif. Hadapkan wajah ke kamera.';
+    if(btn)btn.disabled=false;
+    if(window.FOK)startDL(vidId,cvsId,isM);
+    return true;
+  }catch(e){
+    console.error('Cam err:',e);
+    if(stEl)stEl.textContent='Gagal akses kamera: '+e.message;
+    tt('Kamera tidak bisa diakses. Pastikan izin kamera diberikan.','error');
+    return false;
+  }
+}
+
+function startDL(vidId,cvsId,isM){
+  const vid=document.getElementById(vidId);
+  const cvs=document.getElementById(cvsId);
+  const ctx=cvs.getContext('2d');
+  const tmr=setInterval(async()=>{
+    if(!window.FOK||!vid||vid.paused||vid.ended||vid.readyState<2)return;
+    try{
+      const det=await faceapi.detectSingleFace(vid,new faceapi.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:0.4})).withFaceLandmarks(true).withFaceDescriptor();
+      ctx.clearRect(0,0,cvs.width,cvs.height);
+      if(det){
+        _lF=det;
+        const b=det.detection.box;
+        ctx.strokeStyle='#10b981';ctx.lineWidth=2.5;
+        ctx.strokeRect(b.x,b.y,b.width,b.height);
+        /* Label */
+        const lw=115,lh=22;
+        const lx=b.x,ly=Math.max(0,b.y-lh-4);
+        ctx.fillStyle='rgba(16,185,129,0.85)';
+        ctx.fillRect(lx,ly,lw,lh);
+        ctx.fillStyle='#ffffff';ctx.font='bold 11px DM Sans';
+        ctx.fillText('Wajah terdeteksi',lx+6,ly+15);
+      }else{_lF=null}
+    }catch(e){}
+  },280);
+  if(isM){_mD=tmr}else{_cDt=tmr}
+}
+
+function kCam(){
+  if(_cDt){clearInterval(_cDt);_cDt=null}
+  if(_cSt){try{_cSt.getTracks().forEach(t=>t.stop())}catch(e){}_cSt=null}
+  _lF=null;
+  ['AV','RV'].forEach(id=>{const v=document.getElementById(id);if(v&&v.srcObject){try{v.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}v.srcObject=null}});
+}
+
+function euc(a,b){let s=0;for(let i=0;i<a.length;i++)s+=(a[i]-b[i])**2;return Math.sqrt(s)}
+
+function fMatch(desc){
+  const list=gS().filter(s=>s.fd);
+  let best=null,bd=Infinity;
+  for(const s of list){const d=euc(desc,new Float32Array(s.fd));if(d<bd){bd=d;best=s}}
+  if(bd<0.6)return{s:best,d:bd,conf:Math.round((1-bd)*100)};
+  return null;
+}
+
+/* ====== SISWA LOGIN ====== */
+function sLog(){
+  const id=document.getElementById('SI').value.trim();
+  if(!id)return tt('Masukkan ID siswa','error');
+  const s=gS().find(x=>x.id===id);
+  if(!s)return tt('ID tidak ditemukan. Hubungi admin untuk didaftarkan.','error');
+  window._cs=s;
+  if(!s.fd){
+    document.getElementById('RI').textContent=s.n+' — '+s.c;
+    go('S5');
+    sCam('RV','RC','RS','RB',false);
+  }else{
+    go('S6');initAtt();
+  }
+}
+
+/* ====== SISWA REGISTRASI ====== */
+async function doReg(){
+  if(!FOK)return tt('Face API tidak tersedia. Muat ulang halaman.','error');
+  const vid=document.getElementById('RV'),st=document.getElementById('RS'),btn=document.getElementById('RB');
+  btn.disabled=true;st.textContent='Memproses wajah...';
+  try{
+    const det=await faceapi.detectSingleFace(vid,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.4})).withFaceLandmarks(true).withFaceDescriptor();
+    if(!det){st.textContent='Wajah tidak terdeteksi. Pastikan pencahayaan cukup dan wajah jelas.';btn.disabled=false;return}
+    const desc=Array.from(det.descriptor);
+    let list=gS(),i=list.findIndex(s=>s.id===window._cs.id);
+    if(i>=0){list[i].fd=desc;sS(list)}
+    kCam();tt('Wajah berhasil didaftarkan','success');
+    window._cs=list[i];go('S6');initAtt();
+  }catch(e){st.textContent='Error: '+e.message;btn.disabled=false}
+}
+
+/* ====== SISWA ABSENSI ====== */
+let _sLoc=null,_lOk=false;
+
+async function initAtt(){
+  const s=window._cs;
+  document.getElementById('AN2').textContent=s.n;
+  document.getElementById('AC2').textContent=s.c+' — '+s.id;
+  document.getElementById('AD').textContent=fd(new Date());
+  document.getElementById('AR').style.display='none';
+  document.getElementById('ASL').style.display='block';
+  document.getElementById('BI').style.display='block';
+  document.getElementById('BO').style.display='none';
+
+  /* Cek libur */
+  if(isH(td())){
+    const h=gH().find(x=>x.d===td());
+    document.getElementById('AM').innerHTML='<i class="fas fa-umbrella-beach text-amber-400 mr-1"></i>Hari ini libur: '+(h?h.ds:'');
+    document.getElementById('BI').disabled=true;
+    document.getElementById('AJI').textContent='-';document.getElementById('AJO').textContent='-';
+    return;
+  }
+
+  /* Jadwal */
+  const sch=gJ().find(x=>x.c===s.c&&x.dy===dn());
+  document.getElementById('AJI').textContent=sch?sch.ti:'Tidak ada jadwal';
+  document.getElementById('AJO').textContent=sch?sch.to2:'Tidak ada jadwal';
+
+  /* Cek status */
+  const rec=gA().find(a=>a.sid===s.id&&a.d===td());
+  if(rec&&rec.ti){
+    document.getElementById('BI').style.display='none';
+    if(rec.to){
+      document.getElementById('BO').style.display='none';
+      document.getElementById('AM').innerHTML='<i class="fas fa-check-circle text-br-400 mr-1"></i>Absensi hari ini sudah lengkap';
+      document.getElementById('ASL').style.display='none';
+    }else{
+      document.getElementById('BO').style.display='block';
+      document.getElementById('AM').textContent='Siap absen pulang. Hadapkan wajah ke kamera.';
+    }
+  }else{
+    document.getElementById('BI').disabled=!FOK;
+    document.getElementById('AM').textContent=FOK?'Siap absen masuk. Hadapkan wajah ke kamera.':'Face API tidak tersedia.';
+  }
+
+  /* Jam */
+  if(window._clkI)clearInterval(window._clkI);
+  window._clkI=setInterval(()=>{document.getElementById('ATM').textContent=nw()},1000);
+
+  /* Lokasi */
+  gLoc();
+
+  /* Kamera */
+  await sCam('AV','AC3','AM','BI',false);
+}
+
+function gLoc(){
+  const el=document.getElementById('LI');
+  if(!navigator.geolocation){el.innerHTML='<i class="fas fa-location-crosshairs text-red-400 mr-1"></i><span class="text-red-400 text-xs">Tidak didukung</span>';_lOk=false;return}
+  el.innerHTML='<i class="fas fa-spinner fa-spin text-dk-400 mr-1"></i><span class="text-dk-400 text-xs">Mendeteksi...</span>';
+  navigator.geolocation.getCurrentPosition(p=>{
+    _sLoc={lat:p.coords.latitude,lng:p.coords.longitude};
+    const c=gC(),d=hvD(_sLoc.lat,_sLoc.lng,c.lat,c.lng);
+    _lOk=d<=c.rad;
+    el.innerHTML=_lOk
+      ?`<i class="fas fa-check-circle text-br-400 mr-1"></i><span class="text-br-400 text-xs">Dalam area (${Math.round(d)}m)</span>`
+      :`<i class="fas fa-exclamation-circle text-red-400 mr-1"></i><span class="text-red-400 text-xs">Di luar area (${Math.round(d)}m)</span>`;
+  },e=>{el.innerHTML='<i class="fas fa-times-circle text-red-400 mr-1"></i><span class="text-red-400 text-xs">Gagal deteksi lokasi</span>';_lOk=false},{enableHighAccuracy:true,timeout:15000});
+}
+function hvD(a1,b1,a2,b2){const R=6371e3,r=d=>d*Math.PI/180;const dL=r(b2-b1),dG=r(a2-a1);const a=Math.sin(dL/2)**2+Math.cos(r(a1))*Math.cos(r(a2))*Math.sin(dG/2)**2;return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))}
+
+async function doIn(){
+  if(!FOK)return tt('Face API tidak tersedia','error');
+  if(!_lF){tt('Wajah tidak terdeteksi. Hadapkan wajah ke kamera dengan pencahayaan cukup.','error');return}
+  if(!_lOk)return tt('Anda di luar area sekolah. Absensi ditolak.','error');
+  const match=fMatch(_lF.descriptor);
+  if(!match||match.s.id!==window._cs.id)return tt('Wajah tidak cocok dengan akun ini. Pastikan akun benar.','error');
+
+  const sch=gJ().find(x=>x.c===window._cs.c&&x.dy===dn());
+  const t=nw();let st='hadir';
+  if(sch){const[h,m]=sch.ti.split(':').map(Number);const lim=new Date();lim.setHours(h,m,0,0);if(new Date()>lim)st='terlambat'}
+
+  const rec={sid:window._cs.id,d:td(),ti:t,to:null,li:_sLoc?_sLoc.lat+','+_sLoc.lng:'',lo:'',st};
+  sA([...gA(),rec]);
+
+  document.getElementById('AR').style.display='block';
+  document.getElementById('ARN').innerHTML=window._cs.n+' — '+bg(st);
+  document.getElementById('ARC').textContent='Akurasi: '+match.conf+'% | '+t;
+  document.getElementById('ASL').style.display='none';
+  document.getElementById('BI').style.display='none';
+  document.getElementById('BO').style.display='block';
+  document.getElementById('AM').innerHTML='<i class="fas fa-check-circle text-br-400 mr-1"></i>Absen masuk berhasil!';
+  tt('Absen masuk berhasil','success');
+  doSync(false);
+}
+
+async function doOut(){
+  if(!FOK)return tt('Face API tidak tersedia','error');
+  if(!_lF){tt('Wajah tidak terdeteksi','error');return}
+  const match=fMatch(_lF.descriptor);
+  if(!match||match.s.id!==window._cs.id)return tt('Wajah tidak cocok','error');
+  const t=nw();let list=gA();
+  const i=list.findIndex(a=>a.sid===window._cs.id&&a.d===td());
+  if(i>=0){list[i].to=t;list[i].lo=_sLoc?_sLoc.lat+','+_sLoc.lng:'';sA(list)}
+  document.getElementById('BO').style.display='none';
+  document.getElementById('ASL').style.display='none';
+  document.getElementById('AM').innerHTML='<i class="fas fa-check-circle text-br-400 mr-1"></i>Absen pulang berhasil!';
+  tt('Absen pulang berhasil','success');
+  doSync(false);
+}
+
+/* ====== RIWAYAT ====== */
+function rH(){
+  const list=gA().filter(a=>a.sid===window._cs?.id).sort((a,b)=>b.d.localeCompare(a.d));
+  const tb=document.querySelector('#HT tbody');
+  if(!list.length){tb.innerHTML='<tr><td colspan="4" class="text-center text-dk-500 py-6 text-xs">Belum ada riwayat</td></tr>';return}
+  tb.innerHTML=list.map(r=>`<tr><td class="text-xs">${fd(r.d)}</td><td class="font-mono text-xs">${r.ti||'-'}</td><td class="font-mono text-xs">${r.to||'-'}</td><td>${bg(r.st)}</td></tr>`).join('');
+}
+
+/* ====== SPREADSHEET SYNC ====== */
+/* FORMAT DATA YANG DIKIRIM KE GOOGLE APPS SCRIPT:
+   students: [{id, name, class, hasFace}]
+   attendance: [{date, studentId, timeIn, timeOut, locationIn, locationOut, status}]
+   schedules: [{class, day, timeIn, timeOut}]
+   holidays: [{date, description}]
+*/
+function buildSyncPayload(){
+  return {
+    action:'sync',
+    students: gS().map(s=>({id:s.id, name:s.n, class:s.c, hasFace:!!s.fd})),
+    attendance: gA().map(a=>({date:a.d, studentId:a.sid, timeIn:a.ti||'', timeOut:a.to||'', locationIn:a.li||'', locationOut:a.lo||'', status:a.st})),
+    schedules: gJ().map(j=>({class:j.c, day:j.dy, timeIn:j.ti, timeOut:j.to2})),
+    holidays: gH().map(h=>({date:h.d, description:h.ds}))
+  };
+}
+
+async function doSync(showToast){
+  const url=gC().url;
+  if(!url){
+    if(showToast)tt('URL Spreadsheet belum dikonfigurasi. Buka Pengaturan.','error');
+    return;
+  }
+  if(showToast)tt('Menyinkronkan ke Spreadsheet...','info');
+  try{
+    const payload=buildSyncPayload();
+    console.log('Sync payload:',JSON.stringify(payload).substring(0,200)+'...');
+    const resp=await fetch(url,{
+      method:'POST',
+      mode:'no-cors',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    /* mode:'no-cors' tidak bisa baca response body, tapi kalau tidak throw = berhasil */
+    if(showToast){
+      tt('Berhasil disinkronkan ke Spreadsheet','success');
+      const st=document.getElementById('syncStatus');
+      if(st)st.innerHTML='<span class="text-br-400"><i class="fas fa-check-circle mr-1"></i>Terakhir sync: '+nw()+'</span>';
+    }
+  }catch(e){
+    if(showToast)tt('Gagal sync: '+e.message,'error');
+    console.error('Sync error:',e);
+  }
+}
+
+/* ====== JAM ADMIN ====== */
+setInterval(()=>{const e=document.getElementById('AC');if(e)e.textContent=nw()},1000);
+
+/* ====== SEED ====== */
+function seed(){
+  if(gJ().length===0){
+    const base=[{c:'XII IPA 1',ti:'07:00',to2:'15:00'},{c:'XII IPA 2',ti:'07:00',to2:'15:00'}];
+    const list=[];
+    base.forEach(b=>{['Senin','Selasa','Rabu','Kamis','Jumat'].forEach(d=>{list.push({id:gi(),c:b.c,dy:d,ti:b.ti,to2:b.to2})})});
+    sJ(list);
+  }
+}
+
+/* ====== BOOT ====== */
+async function boot(){
+  const bar=document.getElementById('LB'),txt=document.getElementById('LT'),det=document.getElementById('LD');
+  function pr(p,t,d){bar.style.width=p+'%';txt.textContent=t;if(d)det.textContent=d}
+
+  seed();
+  pr(5,'Memeriksa library face-api.js...','');
+  await new Promise(r=>setTimeout(r,400));
+
+  if(typeof faceapi==='undefined'){
+    pr(100,'Library gagal dimuat','Pastikan koneksi internet aktif, lalu muat ulang halaman (Ctrl+Shift+R)');
+    bar.style.background='#ef4444';
+    setTimeout(()=>document.getElementById('LO').classList.add('off'),4000);
+    return;
+  }
+
+  const URLS=[
+    'https://justadudewhohacks.github.io/face-api.js/models',
+    'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights'
+  ];
+
+  let ok=false;
+  for(const u of URLS){
+    try{
+      det.textContent='Mencoba: '+u.split('/').slice(2,3)[0]+'...';
+      pr(15,'Memuat TinyFaceDetector...','');
+      await faceapi.nets.tinyFaceDetector.loadFromUri(u);
+      pr(40,'Memuat FaceLandmark68Tiny...','');
+      await faceapi.nets.faceLandmark68TinyNet.loadFromUri(u);
+      pr(65,'Memuat FaceRecognition...','');
+      await faceapi.nets.faceRecognitionNet.loadFromUri(u);
+      ok=true;
+      console.log('Model loaded from:',u);
+      break;
+    }catch(e){
+      console.warn('Gagal dari',u,':',e.message);
+    }
+  }
+
+  if(ok){
+    window.FOK=true;
+    pr(100,'Sistem siap!','Model wajah berhasil dimuat. Fitur pengenalan wajah aktif.');
+  }else{
+    pr(100,'Model gagal dimuat','Fitur pengenalan wajah tidak tersedia. Coba muat ulang dengan koneksi stabil.');
+    bar.style.background='#f59e0b';
+  }
+
+  await new Promise(r=>setTimeout(r,800));
+  document.getElementById('LO').classList.add('off');
+}
+
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+</script>
+</body>
+</html>
